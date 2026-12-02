@@ -1,4 +1,3 @@
-// simon_logic.h
 #ifndef SIMON_LOGIC_H
 #define SIMON_LOGIC_H
 
@@ -7,45 +6,41 @@ typedef enum {
     ESTADO_GENERAR_SECUENCIA,
     ESTADO_MOSTRAR_SECUENCIA,
     ESTADO_ESPERAR_JUGADOR,
-    ESTADO_EVALUAR_PASO,
     ESTADO_GAME_OVER
-} EstadoJuego_t;
+} EstadoJuego;
 
 typedef enum {
     MODO_NIVELES,
     MODO_CAMPAL,
     MODO_INFINITO
-} ModoJuego_t;
-
-// Estructura para guardar el estado actual del juego
-typedef struct {
-    EstadoJuego_t estadoActual;
-    ModoJuego_t modoJuego;
-    int puntajeActual;
-    int recordGlobal;
-    int nivelActual;
-    int cantidadJugadores; // De momento seteado en 1
-} ContextoSimón_t;
-
-// Prototipos de funciones principales de la lógica
-void inicializarJuego(ContextoSimón_t *juego);
-void ejecutarMaquinaEstados(ContextoSimón_t *juego);
-void seleccionarOpcionMenu(ContextoSimón_t *juego, int opcion);
-
-#define MAX_SECUENCIA 100 // Límite máximo de pasos para la secuencia
+} ModoJuego;
 
 typedef struct {
-    EstadoJuego_t estadoActual;
-    ModoJuego_t modoJuego;
+    int longitudSecuenciaMax;
+    int CantLuces;
+    int velocidadMs;
+} ConfiguracionNivel;
+
+#define MAX_SECUENCIA 100
+
+typedef struct {
+    EstadoJuego estadoActual;
+    ModoJuego modoJuego;
     int puntajeActual;
     int recordGlobal;
     int nivelActual;
     int cantidadJugadores;
-    
-    // Nuevos campos para la lógica del juego
-    int secuencia[MAX_SECUENCIA]; // Guarda los colores/botones (ej: 0, 1, 2, 3...)
-    int longitudSecuencia;        // Cuántos pasos tiene la secuencia actual
-    int pasoActualJugador;        // Por qué paso va el usuario adivinando
-} ContextoSimón_t;
+    int longitudSecuencia;
+    int pasoActualJugador;
+    int secuencia[MAX_SECUENCIA];
+} DatosSimon;
+
+void inicializarJuego(DatosSimon *juego);
+ConfiguracionNivel obtenerParametrosNivel(int nivel);
+void reiniciarPartida(DatosSimon *juego);
+void generarNuevoPaso(DatosSimon *juego);
+void iniciarReproduccionSecuencia(DatosSimon *juego);
+void gestionarGameOver(DatosSimon *juego);
+void ActualizarMenu(DatosSimon *juego, int entrada);
 
 #endif

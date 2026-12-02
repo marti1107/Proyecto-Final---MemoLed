@@ -1,99 +1,114 @@
-// Dentro de tu archivo de lógica de software (ej. simon_logic.c)
+#include <stdlib.h>
+#include <time.h>
+#include "../inc/menu.h"
 
-typedef struct {
-    int longitudSecuenciaMax;
-    int velocidadMs; // Tiempo de encendido/apagado de cada LED en milisegundos
-} ConfiguracionNivel_t;
+ConfiguracionNivel obtenerParametrosNivel(int nivel) {
+    ConfiguracionNivel config;
 
-ConfiguracionNivel_t obtenerParametrosNivel(int nivel) {
-    ConfiguracionNivel_t config;
-    
-    switch(nivel) {
+    switch (nivel) {
         case 1: // Fácil
-            config.longitudSecuenciaMax = 3;
-            config.velocidadMs = 800; // Media-baja
+            config.longitudSecuenciaMax = 20;
+            config.CantLuces = 3;
+            config.velocidadMs = 800;
             break;
         case 2: // Medio
-            config.longitudSecuenciaMax = 4;
-            config.velocidadMs = 500; // Media
+            config.longitudSecuenciaMax = 25;
+            config.CantLuces = 4;
+            config.velocidadMs = 500;
             break;
         case 3: // Difícil
-            config.longitudSecuenciaMax = 5;
-            config.velocidadMs = 300; // Alta
+            config.longitudSecuenciaMax = 30;
+            config.CantLuces = 5;
+            config.velocidadMs = 300;
             break;
         case 4: // GOD
-            config.longitudSecuenciaMax = 5;
-            config.velocidadMs = 150; // Muy rápida
+            config.longitudSecuenciaMax = 40;
+            config.CantLuces = 5;
+            config.velocidadMs = 150;
             break;
         default:
-            config.longitudSecuenciaMax = 3;
+            config.longitudSecuenciaMax = MAX_SECUENCIA;
+            config.CantLuces = 4;
             config.velocidadMs = 800;
             break;
     }
     return config;
 }
 
-// Inicializa o reinicia las variables de la partida
-void reiniciarPartida(ContextoSimón_t *juego) {
+void reiniciarPartida(DatosSimon *juego) {
     juego->puntajeActual = 0;
     juego->longitudSecuencia = 0;
     juego->pasoActualJugador = 0;
 }
 
-// Genera un nuevo paso aleatorio en la secuencia (0 a 3, o según los colores del nivel)
-void generarNuevoPaso(ContextoSimón_t *juego) {
-    ConfiguracionNivel_t config = obtenerParametrosNivel(juego->nivelActual);
-    
-    // Si todavía no alcanzamos el límite de longitud para este nivel o modo
-    if (juego->longitudSecuencia < MAX_SECUENCIA) {
-        // Genera un número aleatorio entre 0 y (config.longitudSecuenciaMax - 1)
-        // Nota: Acá usamos una función genérica de rand() de C estándar
-        int colorAleatorio = rand() % config.longitudSecuenciaMax;
-        
-        juego->secuencia[juego->longitudSecuencia] = colorAleatorio;
+void generarNuevoPaso(DatosSimon *juego) {
+    ConfiguracionNivel config = obtenerParametrosNivel(juego->nivelActual);
+
+    if (juego->longitudSecuencia < config.longitudSecuenciaMax &&
+        juego->longitudSecuencia < MAX_SECUENCIA) {
+        int luzAleatoria = rand() % config.CantLuces;
+        juego->secuencia[juego->longitudSecuencia] = luzAleatoria;
         juego->longitudSecuencia++;
     }
 }
 
-// Evalúa el botón que presiona el jugador (recibe el ID del botón presionado, ej: 0, 1, 2...)
-void evaluarEntradaJugador(ContextoSimón_t *juego, int botonPresionado) {
-    if (juego->estadoActual != ESTADO_ESPERAR_JUGADOR) return;
-
-    // Compara el botón del usuario con el paso actual de la secuencia
-    if (botonPresionado == juego->secuencia[juego->pasoActualJugador]) {
-        // ¡Acertó este paso! Avanzamos al siguiente
-        juego->pasoActualJugador++;
-
-        // ¿Terminó toda la secuencia de este turno?
-        if (juego->pasoActualJugador >= juego->longitudSecuencia) {
-            juego->puntajeActual++; // Suma puntos
-            juego->pasoActualJugador = 0; // Resetea para el próximo turno
-            
-            // Pasa de nuevo a generar secuencia para agregar el siguiente nivel/paso
-            juego->estadoActual = ESTADO_GENERAR_SECUENCIA; 
-        }
-    } else {
-        // ¡Erró! Va directo a Game Over
-        if (juego->puntajeActual > juego->recordGlobal) {
-            juego->recordGlobal = juego->puntajeActual; // Actualiza el récord si lo superó
-        }
-        juego->estadoActual = ESTADO_GAME_OVER;
-    }
+void iniciarReproduccionSecuencia(DatosSimon *juego) {
+    // El firmware o interfaz lee secuencia[0 .. longitudSecuencia - 1]
+    // y usa obtenerParametrosNivel(juego->nivelActual).velocidadMs
+    (void)juego;
 }
 
-// Prepara la reproducción de la secuencia actual
-void iniciarReproduccionSecuencia(ContextoSimón_t *juego) {
-    // Aquí el software indica que se va a mostrar la secuencia hasta el paso actual (juego->longitudSecuencia)
-    // El firmware de tu compañero leerá esto para saber qué LEDs encender y qué sonidos reproducir.
-}
-
-// Gestiona el estado de Game Over y el récord
-void gestionarGameOver(ContextoSimón_t *juego) {
-    // Actualiza el récord global si el puntaje actual lo supera
+void gestionarGameOver(DatosSimon *juego) {
     if (juego->puntajeActual > juego->recordGlobal) {
         juego->recordGlobal = juego->puntajeActual;
     }
-    
-    // Aquí podrías dejar listo para volver al menú principal automáticamente o esperar una tecla
-    // juego->estadoActual = ESTADO_MENU_PRINCIPAL;
+    juego->estadoActual = ESTADO_MENU_PRINCIPAL;
+}
+
+void ActualizarMenu(DatosSimon *juego, int entrada) {
+    switch (juego->estadoActual) {
+        case ESTADO_MENU_PRINCIPAL:
+            switch (entrada) {
+                case 1:
+                    juego->cantidadJugadores = 1;
+                    break;
+                case 2:
+                    // Consultar puntajeActual y recordGlobal
+                    break;
+                case 3:
+                    reiniciarPartida(juego);
+                    juego->estadoActual = ESTADO_GENERAR_SECUENCIA;
+                    break;
+                default:
+                    break;
+            }
+            break;
+
+        case ESTADO_GENERAR_SECUENCIA:
+            generarNuevoPaso(juego);
+            juego->estadoActual = ESTADO_MOSTRAR_SECUENCIA;
+            break;
+
+        case ESTADO_MOSTRAR_SECUENCIA:
+            iniciarReproduccionSecuencia(juego);
+            juego->estadoActual = ESTADO_ESPERAR_JUGADOR;
+            break;
+
+        case ESTADO_ESPERAR_JUGADOR:
+            if (entrada == juego->secuencia[juego->pasoActualJugador]) {
+                juego->pasoActualJugador++;
+                if (juego->pasoActualJugador >= juego->longitudSecuencia) {
+                    juego->puntajeActual++;
+                    juego->pasoActualJugador = 0;
+                    juego->estadoActual = ESTADO_GENERAR_SECUENCIA;
+                }
+            } else {
+                juego->estadoActual = ESTADO_GAME_OVER;
+            }
+            break;
+
+        case ESTADO_GAME_OVER:
+            gestionarGameOver(juego);
+            break;
+    }
 }
