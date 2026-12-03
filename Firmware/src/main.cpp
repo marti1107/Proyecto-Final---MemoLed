@@ -75,6 +75,38 @@ static bool botonInicioPresionado() {
     return presionado;
 }
 
+static void enviarPuntajesSerial() {
+    Serial.print("SCORE:");
+    Serial.print(juego.puntajeActual);
+    Serial.print(":");
+    Serial.println(juego.recordGlobal);
+}
+
+static void procesarComandoSerial() {
+    while (Serial.available() > 0) {
+        String cmd = Serial.readStringUntil('\n');
+        cmd.trim();
+        if (cmd.length() == 0) continue;
+
+        if (cmd.startsWith("MODO:")) {
+            int m = cmd.substring(5).toInt();
+            if (m == MODO_NIVELES || m == MODO_CAMPAL || m == MODO_INFINITO) {
+                juego.modoJuego = (ModoJuego)m;
+            }
+        } else if (cmd.startsWith("NIVEL:")) {
+            int n = cmd.substring(6).toInt();
+            if (n >= 1 && n <= 4) {
+                juego.nivelActual = n;
+            }
+        } else if (cmd == "START") {
+            reiniciarPartida(&juego);
+            juego.estadoActual = ESTADO_GENERAR_SECUENCIA;
+        } else if (cmd == "GET_SCORE") {
+            enviarPuntajesSerial();
+        }
+    }
+}
+
 void setup() {
 
     Serial.begin(115200);
